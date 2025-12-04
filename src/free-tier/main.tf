@@ -1,10 +1,23 @@
 provider "aws" {
-  profile = var.profile
+  #profile = var.profile
   region  = var.region
 }
-
 terraform {
-  backend "s3" {}
+ 
+  cloud {
+    organization = "a-yazdani-k-org"         
+    workspaces {
+      name = "terraform-aws-free-tier"       
+    }
+  }
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+
 }
 
 module "vpc" {

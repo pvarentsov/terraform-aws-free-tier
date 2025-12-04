@@ -53,3 +53,4 @@ module "ec2" {
   ec2_ssh_key_name        = var.ec2_ssh_key_name
   ec2_ssh_public_key_path = var.ec2_ssh_public_key_path
 }
+# This is a test comment to force GitHub to recognize the workflow file

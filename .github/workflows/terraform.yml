@@ -1,45 +1,52 @@
 name: 'Terraform CI/CD'
 
+# 1. Triggers the workflow on PR (Plan) or push to main (Apply)
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
-      
+  push:
+    branches:
+      - main
+
 jobs:
   terraform:
     name: 'Terraform Plan/Apply'
     runs-on: ubuntu-latest
-    
+
+    # 2. REQUIRED Permissions for OIDC to work with AWS
     permissions:
-      id-token: write
-      contents: read 
+      id-token: write # Allows creation of the OIDC token
+      contents: read  # Allows checkout of code
 
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4
-      
+
+    # 3. Securely assumes the IAM Role using OIDC
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-        aws-region: ${{ secrets.AWS_REGION }}
-        
-    - name: Setup Terraform
-      uses: hashicorp/setup-terraform@v3
-      with:
-        terraform_version: 1.5.0
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }} # Secret from your GitHub Repo
+        aws-region: ${{ secrets.AWS_REGION }}       # Secret from your GitHub Repo
 
+    - name: Setup Terraform CLI
+      uses: hashicorp/setup-terraform@v3
+
+    # We must run INIT in the correct subdirectory
     - name: Terraform Init
       id: init
       run: terraform init
-      
+      working-directory: src/free-tier
+
+    # 4. Plan: Runs on EVERY Pull Request
     - name: Terraform Plan
       id: plan
       run: terraform plan -no-color
-      
-    - name: Terraform Apply (on main branch merge/push)
+      working-directory: src/free-tier
+
+    # 5. Apply: Runs ONLY on merge/push to the main branch
+    - name: Terraform Apply
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: terraform apply -auto-approve
+      working-directory: src/free-tier

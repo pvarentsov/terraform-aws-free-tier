@@ -50,3 +50,4 @@ jobs:
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: terraform apply -auto-approve
       working-directory: src/free-tier
+      #lhiuyikluyllikvbyliuyiuy

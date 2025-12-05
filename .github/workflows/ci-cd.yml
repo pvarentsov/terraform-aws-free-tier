@@ -44,3 +44,4 @@ jobs:
         # Only run apply if the action was a direct push/merge to main (not a PR)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: terraform apply -auto-approve
+        

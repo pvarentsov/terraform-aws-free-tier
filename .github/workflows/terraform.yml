@@ -1,0 +1,69 @@
+name: Terraform AWS Deployment
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/**'
+      - '.github/workflows/terraform.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'src/**'
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TERRAFORM_VERSION: 1.5.0
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::125472062898:role/GitHubActionsOIDC
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Format Check
+        working-directory: ./src/free-tier
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        working-directory: ./src/free-tier
+        run: terraform init -backend-config="./backend/config.tf"
+
+      - name: Terraform Validate
+        working-directory: ./src/free-tier
+        run: terraform validate
+
+      - name: Terraform Plan
+        working-directory: ./src/free-tier
+        id: plan
+        run: terraform plan -out=tfplan
+        continue-on-error: true
+
+      - name: Terraform Apply (on push to master)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.plan.outcome == 'success'
+        working-directory: ./src/free-tier
+        run: terraform apply -auto-approve tfplan
+
+      - name: Terraform Destroy (optional - for testing)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[destroy]')
+        working-directory: ./src/free-tier
+        run: terraform destroy -auto-approve

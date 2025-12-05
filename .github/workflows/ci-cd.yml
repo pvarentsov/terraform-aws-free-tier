@@ -1,0 +1,47 @@
+name: 'Terraform CI/CD Pipeline'
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  id-token: write # Required for the OIDC token exchange
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Replace with the ARN of the IAM Role you created in Step 2
+          role-to-assume: arn:aws:iam::125472062898:role/GitHubActionsOIDC 
+          aws-region: us-east-1 # Change to your target deployment region (e.g., ap-southeast-2)
+          # Note: The AWS credentials for OIDC are now handled by GitHub automatically!
+
+      - name: 3. Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: 4. Terraform Init
+        id: init
+        # Ensure your backend is configured in your versions.tf/main.tf before running init
+        run: terraform init 
+
+      - name: 5. Terraform Plan
+        id: plan
+        run: terraform plan -no-color
+
+      - name: 6. Terraform Apply (Only on push to main)
+        # Only run apply if the action was a direct push/merge to main (not a PR)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: terraform apply -auto-approve
+        
